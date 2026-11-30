@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.1](https://github.com/kovapatrik/homebridge-midea-platform/compare/v1.6.0...v1.6.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **platform:** retry cached devices after startup connection failure ([#228](https://github.com/kovapatrik/homebridge-midea-platform/issues/228)) ([cdc0f60](https://github.com/kovapatrik/homebridge-midea-platform/commit/cdc0f60a8784c9a40fcb5fcbc076673540369da3))
+
 ## [1.6.0](https://github.com/kovapatrik/homebridge-midea-platform/compare/v1.5.0...v1.6.0) (2026-11-17)
 
 
