@@ -186,10 +186,7 @@ export default class AirConditionerAccessory extends BaseAccessory<MideaACDevice
         .onGet(this.getRotationSpeed.bind(this))
         .onSet(this.setRotationSpeed.bind(this));
 
-      // Swing modes (HeaterCooler only — Thermostat uses the fan accessory for swing)
-      if (this.configDev.AC_options.swing.mode !== SwingMode.NONE) {
-        this.service.getCharacteristic(this.platform.Characteristic.SwingMode).onGet(this.getSwingMode.bind(this)).onSet(this.setSwingMode.bind(this));
-      }
+      this.configureSwingMode(this.service);
     }
 
     // Outdoor temperature sensor
@@ -230,7 +227,7 @@ export default class AirConditionerAccessory extends BaseAccessory<MideaACDevice
         .onGet(this.getRotationSpeed.bind(this))
         .onSet(this.setRotationSpeed.bind(this));
       this.fanService.getCharacteristic(this.platform.Characteristic.TargetFanState).onGet(this.getFanState.bind(this)).onSet(this.setFanState.bind(this));
-      this.fanService.getCharacteristic(this.platform.Characteristic.SwingMode).onGet(this.getSwingMode.bind(this)).onSet(this.setSwingMode.bind(this));
+      this.configureSwingMode(this.fanService);
     } else if (this.fanService) {
       this.accessory.removeService(this.fanService);
     }
@@ -549,9 +546,7 @@ export default class AirConditionerAccessory extends BaseAccessory<MideaACDevice
           break;
         case 'swing_vertical':
         case 'swing_horizontal':
-          if (!this.useThermostat) {
-            this.service.updateCharacteristic(this.platform.Characteristic.SwingMode, this.getSwingMode());
-          }
+          this.updateSwingMode(this.service);
           this.swingSwitchService?.updateCharacteristic(this.platform.Characteristic.On, this.getSwingSwitch());
           break;
         case 'mode':
@@ -881,6 +876,24 @@ export default class AirConditionerAccessory extends BaseAccessory<MideaACDevice
     await this.setTargetTemperatureWithinThresholds();
   }
 
+  private configureSwingMode(service: Service) {
+    // HeaterCooler only — Thermostat uses the fan accessory for swing
+    const swingMode = this.platform.Characteristic.SwingMode;
+    if (this.configDev.AC_options.swing.mode !== SwingMode.NONE) {
+      service.getCharacteristic(swingMode).onGet(this.getSwingMode.bind(this)).onSet(this.setSwingMode.bind(this));
+    } else if (service.testCharacteristic(swingMode)) {
+      service.removeCharacteristic(service.getCharacteristic(swingMode));
+    }
+  }
+
+  private updateSwingMode(service?: Service) {
+    const swingMode = this.platform.Characteristic.SwingMode;
+    // Add optional characteristic if missing and supported by service
+    if (service?.testCharacteristic(swingMode)) {
+      service.updateCharacteristic(swingMode, this.getSwingMode());
+    }
+  }
+
   getSwingMode(): CharacteristicValue {
     return this.device.attributes.SWING_HORIZONTAL || this.device.attributes.SWING_VERTICAL
       ? this.platform.Characteristic.SwingMode.SWING_ENABLED
@@ -1062,10 +1075,8 @@ export default class AirConditionerAccessory extends BaseAccessory<MideaACDevice
     this.swingAngleService?.updateCharacteristic(this.platform.Characteristic.TargetPosition, reported);
     this.swingAngleService?.updateCharacteristic(this.platform.Characteristic.CurrentPosition, reported);
 
-    if (!this.useThermostat && this.configDev.AC_options.swing.mode !== SwingMode.NONE) {
-      this.service.updateCharacteristic(this.platform.Characteristic.SwingMode, this.getSwingMode());
-    }
-    this.fanService?.updateCharacteristic(this.platform.Characteristic.SwingMode, this.getSwingMode());
+    this.updateSwingMode(this.service);
+    this.updateSwingMode(this.fanService);
     this.swingSwitchService?.updateCharacteristic(this.platform.Characteristic.On, this.getSwingSwitch());
   }
 
