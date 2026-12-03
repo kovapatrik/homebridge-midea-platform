@@ -358,6 +358,22 @@
                   "title": "Energy Monitoring",
                   "description": "Toggles if the realtime power (W) and total energy consumption (kWh) reported by the unit are exposed as Eve characteristics. They are visible in the Eve app, not in the Home app. Not every unit reports them.",
                   "type": "boolean"
+                },
+                "powerAnalysisMethod": {
+                  "title": "Power Analysis Method",
+                  "description": "How the unit encodes the realtime power and the energy counters. Change it if the power differs from the one shown in the Midea app (e.g. Binary when the value is about 2.5 times too low).",
+                  "type": "integer",
+                  "default": 3,
+                  "oneOf": [
+                    { "title": "BCD", "enum": [1] },
+                    { "title": "Binary (energy in 0.1 kWh)", "enum": [2] },
+                    { "title": "Mixed (default)", "enum": [3] },
+                    { "title": "Binary (energy in 0.01 kWh)", "enum": [12] },
+                    { "title": "BCD energy, binary power", "enum": [101] }
+                  ],
+                  "condition": {
+                    "functionBody": "return model.devices && model.devices[arrayIndices].AC_options && model.devices[arrayIndices].AC_options.energyMonitoring === true;"
+                  }
                 }
               }
             },
@@ -815,7 +831,8 @@
                 "devices[].AC_options.comfortModeSwitch",
                 "devices[].AC_options.temperatureSensor",
                 "devices[].AC_options.humiditySensor",
-                "devices[].AC_options.energyMonitoring"
+                "devices[].AC_options.energyMonitoring",
+                "devices[].AC_options.powerAnalysisMethod"
               ]
             },
             {
