@@ -109,6 +109,7 @@ type ACOptions = {
   temperatureSensor: boolean;
   humiditySensor: boolean;
   energyMonitoring: boolean;
+  powerAnalysisMethod: number;
 };
 
 type A1Options = {
@@ -247,6 +248,7 @@ export const defaultDeviceConfig: DeviceConfig = {
     temperatureSensor: false,
     humiditySensor: false,
     energyMonitoring: false,
+    powerAnalysisMethod: 3,
   },
   A1_options: {
     temperatureSensor: false,
