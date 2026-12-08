@@ -284,7 +284,7 @@ export default class MDVWiFiControllerAccessory extends BaseAccessory<MideaCCDev
     return this.platform.Characteristic.SwingMode.SWING_DISABLED;
   }
 
-  async setSwingMode(_: CharacteristicValue) {
+  async setSwingMode() {
     // TODO: Implement swing mode setter
   }
 

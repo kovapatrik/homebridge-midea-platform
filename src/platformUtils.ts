@@ -1,3 +1,23 @@
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype;
+}
+
+/**
+ * Fills undefined properties of target with values from defaults, recursing into nested plain objects.
+ * Mutates and returns target. Default values are cloned so configs never share nested objects.
+ */
+export function defaultsDeep<T extends object>(target: object, defaults: T): T {
+  const result = target as Record<string, unknown>;
+  for (const [key, value] of Object.entries(defaults)) {
+    if (result[key] === undefined) {
+      result[key] = structuredClone(value);
+    } else if (isPlainObject(result[key]) && isPlainObject(value)) {
+      defaultsDeep(result[key], value);
+    }
+  }
+  return target as T;
+}
+
 export type Config = {
   refreshInterval: number;
   heartbeatInterval: number;

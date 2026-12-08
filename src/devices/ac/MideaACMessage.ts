@@ -82,7 +82,6 @@ abstract class MessageACBase extends MessageRequest {
   }
 
   get body() {
-    // biome-ignore lint/style/noNonNullAssertion: we know body_type cannot be null
     let body = Buffer.concat([Buffer.from([this.body_type!]), this._body, Buffer.from([this.message_id])]);
     body = Buffer.concat([body, Buffer.from([calculate(body)])]);
     return body;
@@ -161,7 +160,6 @@ export class MessageGroupZeroQuery extends MessageACBase {
   }
 
   get body() {
-    // biome-ignore lint/style/noNonNullAssertion: we know body_type cannot be null
     let body = Buffer.concat([Buffer.from([this.body_type!]), this._body]);
     body = Buffer.concat([body, Buffer.from([calculate(body)])]);
     return body;
@@ -179,7 +177,6 @@ export class MessagePowerQuery extends MessageACBase {
   }
 
   get body() {
-    // biome-ignore lint/style/noNonNullAssertion: we know body_type cannot be null
     let body = Buffer.concat([Buffer.from([this.body_type!]), this._body]);
     body = Buffer.concat([body, Buffer.from([calculate(body)])]);
     return body;
@@ -197,7 +194,6 @@ export class MessageHumidityQuery extends MessageACBase {
   }
 
   get body() {
-    // biome-ignore lint/style/noNonNullAssertion: we know body_type cannot be null
     let body = Buffer.concat([Buffer.from([this.body_type!]), this._body]);
     body = Buffer.concat([body, Buffer.from([calculate(body)])]);
     return body;
@@ -286,7 +282,6 @@ export abstract class MessageSubProtocol extends MessageACBase {
   }
 
   get body() {
-    // biome-ignore lint/style/noNonNullAssertion: we know body_type cannot be null
     let body = Buffer.concat([Buffer.from([this.body_type!]), this._body]);
     body = Buffer.concat([body, Buffer.from([calculate(body)])]);
     body = Buffer.concat([body, Buffer.from([this.checksum(body)])]);
@@ -310,7 +305,6 @@ export class MessageSubProtocolQuery extends MessageSubProtocol {
 }
 
 export class MessageSubProtocolSet extends MessageSubProtocol {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   public power: boolean;
   public mode: number;
@@ -384,7 +378,6 @@ export class MessageSubProtocolSet extends MessageSubProtocol {
 }
 
 export class MessageGeneralSet extends MessageACBase {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   public power: boolean;
   public prompt_tone: boolean;
@@ -477,7 +470,6 @@ export class MessageGeneralSet extends MessageACBase {
 }
 
 export class MessageNewProtocolSet extends MessageACBase {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [k: string]: any;
   public wind_swing_ud_angle?: number;
   public wind_swing_lr_angle?: number;

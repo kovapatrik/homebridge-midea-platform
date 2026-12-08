@@ -29,7 +29,6 @@ export abstract class CloudSecurity {
   // Generate a HMAC signature for the provided data and random data.
   public sign(data: string, random: string) {
     const message = `${this.IOT_KEY}${data}${random}`;
-    // biome-ignore lint/style/noNonNullAssertion: HMAC_KEY is defined in the constructor
     return createHmac('sha256', this.HMAC_KEY!).update(message).digest('hex');
   }
 

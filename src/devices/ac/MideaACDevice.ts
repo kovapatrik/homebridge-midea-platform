@@ -7,7 +7,6 @@
  *
  */
 import type { Logger } from 'homebridge';
-import { pick } from 'lodash-es';
 import type { DeviceInfo } from '../../core/MideaConstants.js';
 import type { MessageRequest } from '../../core/MideaMessage.js';
 import MideaDevice, { type DeviceAttributeBase } from '../../core/MideaDevice.js';
@@ -451,7 +450,11 @@ export default class MideaACDevice extends MideaDevice {
   }
 
   private async apply_and_send(attributes: Partial<ACAttributes>, build_message: () => MessageRequest) {
-    const previous = pick(this.attributes, Object.keys(attributes));
+    const previous = Object.fromEntries(
+      Object.keys(attributes)
+        .filter((key) => key in this.attributes)
+        .map((key) => [key, this.attributes[key as keyof ACAttributes]]),
+    );
     Object.assign(this.attributes, attributes);
     try {
       await this.build_send(build_message());

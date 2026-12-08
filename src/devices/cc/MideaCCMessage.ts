@@ -97,7 +97,6 @@ export class MessageQuery extends MessageCCBase {
 }
 
 export class MessageSet extends MessageCCBase {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   power: boolean;
   mode: Mode;
@@ -177,7 +176,6 @@ function tlvSection(idx: ControlId, value: number): Buffer {
 
 // FE format mode byte → Mode enum
 // mode_current value_map: {[2]="fan",[3]="cool",[4]="heat",[6]="auto",[7]="dry"} (byte = key − 1)
-// biome-ignore-start lint/complexity/useSimpleNumberKeys: clearer with hex
 const FE_BYTE_TO_MODE: Record<number, Mode> = {
   0x01: Mode.Fan,
   0x02: Mode.Cool,
@@ -185,7 +183,6 @@ const FE_BYTE_TO_MODE: Record<number, Mode> = {
   0x05: Mode.Auto,
   0x06: Mode.Dry,
 };
-// biome-ignore-end lint/complexity/useSimpleNumberKeys: clearer with hex
 export const FE_MODE_TO_BYTE: Partial<Record<Mode, number>> = {
   [Mode.Fan]: 0x01,
   [Mode.Cool]: 0x02,
@@ -196,7 +193,6 @@ export const FE_MODE_TO_BYTE: Partial<Record<Mode, number>> = {
 
 // FE format fan speed byte (1–8) ↔ FanSpeed enum
 // wind_speed_level value_map: {[2]='1',…,[8]='7',[9]='auto'} (byte = key − 1)
-// biome-ignore-start lint/complexity/useSimpleNumberKeys: clearer with hex
 const FE_BYTE_TO_FAN: Record<number, FanSpeed> = {
   0x01: FanSpeed.Micron,
   0x02: FanSpeed.Low,
@@ -207,7 +203,6 @@ const FE_BYTE_TO_FAN: Record<number, FanSpeed> = {
   0x07: FanSpeed.Power,
   0x08: FanSpeed.Auto,
 };
-// biome-ignore-end lint/complexity/useSimpleNumberKeys: clearer with hex
 export const FE_FAN_TO_BYTE: Partial<Record<FanSpeed, number>> = {
   [FanSpeed.Sleep]: 0x01,
   [FanSpeed.Micron]: 0x01,

@@ -12,9 +12,8 @@ import createAccessory from './accessory/AccessoryFactory.js';
 import { type DeviceInfo, ProtocolVersion } from './core/MideaConstants.js';
 import Discover from './core/MideaDiscover.js';
 import createDevice from './devices/DeviceFactory.js';
-import { type Config, type DeviceConfig, defaultConfig, defaultDeviceConfig } from './platformUtils.js';
+import { type Config, type DeviceConfig, defaultConfig, defaultDeviceConfig, defaultsDeep } from './platformUtils.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
-import { defaultsDeep } from 'lodash-es';
 
 type MideaContext = {
   token: string;
