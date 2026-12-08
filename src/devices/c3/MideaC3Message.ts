@@ -76,7 +76,6 @@ export class MessageQueryHMIPara extends MessageQuery {
 }
 
 export class MessageSet extends MessageC3Base {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   zone1_power: boolean;
   zone2_power: boolean;
@@ -133,7 +132,6 @@ export class MessageSet extends MessageC3Base {
 }
 
 export class MessageSetSilent extends MessageC3Base {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   silent_level: SilentLevel;
 
@@ -153,7 +151,6 @@ export class MessageSetSilent extends MessageC3Base {
 }
 
 export class MessageSetECO extends MessageC3Base {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   eco_mode: boolean;
 
@@ -172,7 +169,6 @@ export class MessageSetECO extends MessageC3Base {
 }
 
 export class MessageSetDisinfect extends MessageC3Base {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   disinfect: boolean;
 

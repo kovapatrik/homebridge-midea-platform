@@ -14,7 +14,6 @@ export default abstract class BaseAccessory<T extends MideaDevice> {
     protected readonly device: T,
     protected readonly configDev: DeviceConfig,
   ) {
-    // biome-ignore lint/style/noNonNullAssertion: by design, AccessoryInformation service is always present
     this.accessory
       .getService(this.platform.Service.AccessoryInformation)!
       .setCharacteristic(this.platform.Characteristic.Manufacturer, 'Midea')

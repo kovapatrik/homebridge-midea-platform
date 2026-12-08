@@ -27,7 +27,6 @@ export class MessageQuery extends MessageCEBase {
 }
 
 export class MessageSet extends MessageCEBase {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   power: boolean;
   mode: number;

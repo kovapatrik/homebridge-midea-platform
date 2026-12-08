@@ -33,7 +33,6 @@ export class MessageQuery extends MessageFDBase {
 }
 
 export class MessageSet extends MessageFDBase {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
 
   power: boolean;

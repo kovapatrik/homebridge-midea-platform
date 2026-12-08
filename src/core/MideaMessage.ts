@@ -110,7 +110,6 @@ export class MessageQuestCustom extends MessageRequest {
 }
 
 export class MessageBody {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [k: string]: any;
   constructor(public readonly data: Buffer) {}
 
@@ -145,7 +144,6 @@ export class NewProtocolMessageBody extends MessageBody {
   }
 
   public parse() {
-    // biome-ignore lint/suspicious/noExplicitAny: had to use any
     const result: { [key: string]: any } = {};
     let offset = 2;
     try {

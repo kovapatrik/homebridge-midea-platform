@@ -44,7 +44,6 @@ export class MessagePower extends MessageE2Base {
 }
 
 export class MessageNewProtocolSet extends MessageE2Base {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   target_temperature?: number;
   variable_heating?: boolean;
@@ -72,7 +71,6 @@ export class MessageNewProtocolSet extends MessageE2Base {
 }
 
 export class MessageSet extends MessageE2Base {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   target_temperature: number;
   variable_heating: boolean;

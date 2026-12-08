@@ -30,7 +30,6 @@ export class MessageQuery extends MessageFABase {
 }
 
 export class MessageSet extends MessageFABase {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   private subtype: number;
 

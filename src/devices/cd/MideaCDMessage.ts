@@ -37,7 +37,6 @@ export class MessageQuery extends MessageCDBase {
 }
 
 export class MessageSet extends MessageCDBase {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   power: boolean;
   target_temperature: number;
@@ -67,12 +66,11 @@ export class MessageSet extends MessageCDBase {
       this.open_ptc ? 0x01 : 0x00,
       this.ptc_temperature,
       0x00 // byte8
-    ])
+    ]);
   }
 }
 
 export class MessageSetSterilize extends MessageCDBase {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   [key: string]: any;
   sterilize: boolean;
   auto_sterilize_week: number;
@@ -96,7 +94,7 @@ export class MessageSetSterilize extends MessageCDBase {
       this.auto_sterilize_week,
       this.auto_sterilize_hour,
       this.auto_sterilize_minute,
-    ])
+    ]);
   }
 }
 
