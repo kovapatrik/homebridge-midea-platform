@@ -37,30 +37,26 @@
     "fmt:check": "oxfmt --check"
   },
   "dependencies": {
-    "@homebridge/plugin-ui-utils": "^2.2.4",
-    "axios": "^1.18.1",
-    "fast-xml-parser": "^5.9.3",
-    "lodash-es": "^4.18.1",
-    "luxon": "^3.7.2"
+    "@homebridge/plugin-ui-utils": "^2.3.1",
+    "fast-xml-parser": "^5.12.1"
   },
   "devDependencies": {
-    "@types/alpinejs": "^3.13.11",
+    "@types/alpinejs": "^3.17.0",
     "@types/lodash-es": "^4.17.12",
-    "@types/luxon": "^3.7.2",
-    "@types/node": "^25.9.4",
-    "alpinejs": "^3.15.12",
-    "homebridge": "^2.1.0",
+    "@types/node": "^26.6.11",
+    "alpinejs": "^3.17.6",
+    "homebridge": "^2.5.1",
+    "lodash-es": "^4.18.1",
     "nodemon": "^3.1.14",
-    "oxfmt": "^0.57.0",
-    "oxlint": "^1.72.0",
-    "rimraf": "^6.1.3",
-    "rolldown": "^1.1.2",
-    "ts-node": "^10.9.2",
-    "tsx": "^4.22.4",
-    "typescript": "^6.0.3"
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "rimraf": "^6.1.4",
+    "rolldown": "^1.4.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
   },
   "engines": {
     "homebridge": "^1.8.0 || ^2.0.0",
-    "node": "^22.10.0 || ^24.0.0"
+    "node": "^22.12.0 || ^24.0.0 || ^26.0.0"
   }
 }
