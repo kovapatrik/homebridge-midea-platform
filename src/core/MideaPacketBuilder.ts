@@ -1,7 +1,6 @@
-import { DateTime } from 'luxon';
 import { Endianness } from './MideaConstants.js';
 import { LocalSecurity } from './MideaSecurity.js';
-import { numberToUint8Array } from './MideaUtils.js';
+import { numberToUint8Array, utcTimestampCentiseconds } from './MideaUtils.js';
 
 export default class PacketBuilder {
   private readonly security: LocalSecurity;
@@ -48,7 +47,7 @@ export default class PacketBuilder {
   }
 
   public static packet_time() {
-    const t = DateTime.utc().toFormat('yyyyMMddHHmmssuu');
+    const t = utcTimestampCentiseconds();
     const b = Buffer.alloc(8);
     for (let i = 0; i < t.length; i += 2) {
       b[8 - i - 1] = Number.parseInt(t.substring(i, i + 2));

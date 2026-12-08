@@ -11,6 +11,25 @@ import { Socket } from 'node:net';
 import type { Logger } from 'homebridge';
 import { Endianness } from './MideaConstants.js';
 
+const localTimestampFormat = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+export function localTimestamp(date = new Date()) {
+  const parts = Object.fromEntries(localTimestampFormat.formatToParts(date).map(({ type, value }) => [type, value]));
+  return `${parts.year}${parts.month}${parts.day}${parts.hour}${parts.minute}${parts.second}`;
+}
+
+export function utcTimestampCentiseconds(date = new Date()) {
+  return date.toISOString().replace(/\D/g, '').slice(0, 16);
+}
+
 export function numberToUint8Array(inputNum: number, byte_length: number, endianness: Endianness) {
   const arr = new Uint8Array(byte_length);
   let num = inputNum;

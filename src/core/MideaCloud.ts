@@ -9,8 +9,6 @@
  *
  */
 import { randomBytes } from 'node:crypto';
-import axios from 'axios';
-import { DateTime } from 'luxon';
 import type { Endianness } from './MideaConstants.js';
 import {
   ArtisonClimaSecurity,
@@ -21,7 +19,7 @@ import {
   type ProxiedSecurity,
   type SimpleSecurity,
 } from './MideaSecurity.js';
-import { numberToUint8Array } from './MideaUtils.js';
+import { localTimestamp, numberToUint8Array } from './MideaUtils.js';
 
 export abstract class CloudBase<S extends CloudSecurity> {
   protected readonly CLIENT_TYPE = 1;
@@ -46,12 +44,11 @@ export abstract class CloudBase<S extends CloudSecurity> {
   ) {}
 
   protected timestamp() {
-    return DateTime.now().toFormat('yyyyMMddHHmmss');
+    return localTimestamp();
   }
 
   abstract buildRequestData(): { [key: string]: string | number };
 
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   abstract apiRequest(endpoint: string, data: { [key: string]: any }): Promise<any>;
 
   isProxied(): boolean {
@@ -109,11 +106,20 @@ export abstract class CloudBase<S extends CloudSecurity> {
   }
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: had to use any
 type DataObject = { [key: string]: any };
 
+const REQUEST_TIMEOUT_MS = 10_000;
+
+async function fetchOk(url: string, init?: RequestInit) {
+  const response = await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`HTTP ${response.status} ${response.statusText}`);
+  }
+  return response;
+}
+
 export abstract class ProxiedCloudBase<S extends ProxiedSecurity> extends CloudBase<S> {
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   async apiRequest(endpoint: string, data: { [key: string]: any }) {
     const url = `${this.API_URL}${endpoint}`;
     const random = randomBytes(16).toString('hex');
@@ -133,19 +139,17 @@ export abstract class ProxiedCloudBase<S extends ProxiedSecurity> extends CloudB
 
     for (let retryCount = 0; retryCount < 3; retryCount++) {
       try {
-        const response = await axios.post(url, data, {
-          headers: headers,
-          timeout: 10000,
-        });
-        if (response.data.code !== undefined) {
-          if (Number.parseInt(response.data.code) === 0) {
-            return response.data.data;
+        const response = await fetchOk(url, { method: 'POST', headers, body: JSON.stringify(data) });
+        const json = (await response.json()) as DataObject;
+        if (json.code !== undefined) {
+          if (Number.parseInt(json.code) === 0) {
+            return json.data;
           }
         }
         // If we got here, the API returned an error code
         if (retryCount === 2) {
           // Last retry
-          throw new Error(`Error response from API: ${JSON.stringify(response.data)}`);
+          throw new Error(`Error response from API: ${JSON.stringify(json)}`);
         }
         // Otherwise continue to retry
       } catch (error) {
@@ -223,8 +227,8 @@ export abstract class ProxiedCloudBase<S extends ProxiedSecurity> extends CloudB
     });
 
     if (response?.url) {
-      const lua = await axios.get(response.url);
-      const encrypted_data = Buffer.from(lua.data, 'hex');
+      const lua = await fetchOk(response.url);
+      const encrypted_data = Buffer.from(await lua.text(), 'hex');
       const file_data = this.security.decryptAESAppKey(encrypted_data).toString('utf8');
       if (file_data) {
         return file_data;
@@ -295,7 +299,6 @@ abstract class SimpleCloud<T extends SimpleSecurity> extends CloudBase<T> {
     return data;
   }
 
-  // biome-ignore lint/suspicious/noExplicitAny: had to use any
   async apiRequest(endpoint: string, data: { [key: string]: any }, header?: { [key: string]: any } | undefined) {
     const headers = {
       ...header,
@@ -319,16 +322,15 @@ abstract class SimpleCloud<T extends SimpleSecurity> extends CloudBase<T> {
 
     for (let retryCount = 0; retryCount < 3; retryCount++) {
       try {
-        const response = await axios.post(url, payload.toString(), {
-          headers: headers,
-        });
-        if (response.data.errorCode !== undefined && Number.parseInt(response.data.errorCode) === 0 && response.data.result !== undefined) {
-          return response.data.result;
+        const response = await fetchOk(url, { method: 'POST', headers, body: payload });
+        const json = (await response.json()) as DataObject;
+        if (json.errorCode !== undefined && Number.parseInt(json.errorCode) === 0 && json.result !== undefined) {
+          return json.result;
         }
         // If we got here, the API returned an error code
         if (retryCount === 2) {
           // Last retry
-          throw new Error(`Error response from API: ${JSON.stringify(response.data)}`);
+          throw new Error(`Error response from API: ${JSON.stringify(json)}`);
         }
         // Otherwise continue to retry
       } catch (error) {
