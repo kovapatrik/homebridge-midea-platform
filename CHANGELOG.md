@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.2](https://github.com/kovapatrik/homebridge-midea-platform/compare/v1.6.1...v1.6.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* drop axios, luxon and runtime lodash, harden ci ([#235](https://github.com/kovapatrik/homebridge-midea-platform/issues/235)) ([b418971](https://github.com/kovapatrik/homebridge-midea-platform/commit/b418971a119c6b26919399fb0d57cdf58213b4d3))
+
 ## [1.6.1](https://github.com/kovapatrik/homebridge-midea-platform/compare/v1.6.0...v1.6.1) (2026-11-30)
 
 
