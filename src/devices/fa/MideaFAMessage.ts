@@ -9,6 +9,8 @@
 import { DeviceType } from '../../core/MideaConstants.js';
 import { MessageBody, MessageRequest, MessageResponse, MessageType } from '../../core/MideaMessage.js';
 
+export const MAX_FAN_SPEED = 26;
+
 abstract class MessageFABase extends MessageRequest {
   constructor(device_protocol_version: number, message_type: MessageType, body_type: number | null) {
     super(DeviceType.FAN, message_type, body_type, device_protocol_version);
@@ -86,20 +88,22 @@ export class MessageSet extends MessageFABase {
     if (this.lock !== undefined) {
       body_return[2] = this.lock ? 0x01 : 0x03;
     }
-    if (this.mode !== undefined) {
+    if (this.mode !== undefined && this.power !== false) {
       body_return[3] = 0x01 | (((this.mode + 1) << 1) & 0x1e);
     }
-    if (this.fan_speed !== undefined && 1 <= this.fan_speed && this.fan_speed <= 26) {
+    if (this.fan_speed !== undefined && 1 <= this.fan_speed && this.fan_speed <= MAX_FAN_SPEED) {
       body_return[4] = this.fan_speed;
     }
     if (this.oscillate !== undefined) {
       body_return[7] = this.oscillate ? 0x01 : 0x00;
     }
-    if (this.oscillation_angle !== undefined) {
-      body_return[7] = 1 | body_return[7] | ((this.oscillation_angle << 4) & 0x70);
-    }
-    if (this.oscillation_mode !== undefined) {
-      body_return[7] = 1 | body_return[7] | ((this.oscillation_mode << 1) & 0x0e);
+    if (this.oscillate !== false) {
+      if (this.oscillation_angle !== undefined) {
+        body_return[7] = 1 | body_return[7] | ((this.oscillation_angle << 4) & 0x70);
+      }
+      if (this.oscillation_mode !== undefined) {
+        body_return[7] = 1 | body_return[7] | ((this.oscillation_mode << 1) & 0x0e);
+      }
     }
     if (this.tilting_angle !== undefined && body_return.length > 24) {
       body_return[24] = this.tilting_angle;
@@ -126,7 +130,7 @@ export class FAGeneralMessageBody extends MessageBody {
     const mode = (body[4] & 0x1e) >> 1;
     this.mode = mode > 0 ? mode - 1 : mode;
     const fan_speed = body[5];
-    this.fan_speed = 1 <= fan_speed && fan_speed <= 26 ? fan_speed : 0;
+    this.fan_speed = 1 <= fan_speed && fan_speed <= MAX_FAN_SPEED ? fan_speed : 0;
     this.oscillate = (body[8] & 0x01) > 0;
     this.oscillation_angle = (body[8] & 0x70) >> 4;
     this.oscillation_mode = (body[8] & 0x0e) >> 1;

@@ -710,7 +710,15 @@
               "condition": {
                 "functionBody": "return model.devices && model.devices[arrayIndices].type === 'Fan';"
               },
-              "properties": {}
+              "properties": {
+                "speedCount": {
+                  "title": "Fan Speed Count",
+                  "description": "Number of speed levels supported by the fan (1-26). Defaults to 12 for BGF10000 and 3 for other models.",
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 26
+                }
+              }
             },
             "FD_options": {
               "title": "Humidifier Options",
@@ -920,7 +928,7 @@
               "key": "devices[].FA_options",
               "expandable": true,
               "expanded": false,
-              "items": []
+              "items": ["devices[].FA_options.speedCount"]
             },
             {
               "key": "devices[].FD_options",

@@ -12,7 +12,11 @@ import type { DeviceInfo } from '../../core/MideaConstants.js';
 import MideaDevice, { type DeviceAttributeBase } from '../../core/MideaDevice.js';
 import type { MessageRequest } from '../../core/MideaMessage.js';
 import type { Config, DeviceConfig } from '../../platformUtils.js';
-import { MessageFAResponse, MessageQuery, MessageSet } from './MideaFAMessage.js';
+import { MAX_FAN_SPEED, MessageFAResponse, MessageQuery, MessageSet } from './MideaFAMessage.js';
+
+const FA_MODEL_SPEED_COUNTS: Readonly<Record<string, number>> = {
+  BGF10000: 12,
+};
 
 // Object that defines all attributes for air conditioner device.  Not all of
 // these are useful for Homebridge/HomeKit, but we handle them anyway.
@@ -30,8 +34,9 @@ export interface FAAttributes extends DeviceAttributeBase {
 export default class MideaFADevice extends MideaDevice {
   public attributes: FAAttributes;
 
-  private default_speed_count: number;
-  private speed_count: number;
+  private readonly default_speed_count: number;
+  public readonly speed_count: number;
+  private setQueue: Promise<void> = Promise.resolve();
 
   constructor(logger: Logger, device_info: DeviceInfo, config: Config, deviceConfig: DeviceConfig) {
     super(logger, device_info, config, deviceConfig);
@@ -47,8 +52,12 @@ export default class MideaFADevice extends MideaDevice {
       TILTING_ANGLE: 0,
     };
 
-    this.default_speed_count = 3;
-    this.speed_count = this.default_speed_count;
+    this.default_speed_count = FA_MODEL_SPEED_COUNTS[this.model] ?? 3;
+    const configuredSpeedCount = deviceConfig.FA_options?.speedCount;
+    this.speed_count =
+      typeof configuredSpeedCount === 'number' && Number.isFinite(configuredSpeedCount)
+        ? Math.max(1, Math.min(MAX_FAN_SPEED, Math.round(configuredSpeedCount)))
+        : this.default_speed_count;
   }
 
   build_query(): MessageRequest[] {
@@ -88,48 +97,58 @@ export default class MideaFADevice extends MideaDevice {
   }
 
   make_message_set(): MessageSet {
-    const message = new MessageSet(this.device_protocol_version, this.sub_type);
-    message.power = this.attributes.POWER;
-    message.lock = this.attributes.CHILD_LOCK;
-    message.mode = this.attributes.MODE;
-    message.fan_speed = this.attributes.FAN_SPEED;
-    message.oscillate = this.attributes.OSCILLATE;
-    message.oscillation_angle = this.attributes.OSCILLATION_ANGLE;
-    message.oscillation_mode = this.attributes.OSCILLATION_MODE;
-    message.tilting_angle = this.attributes.TILTING_ANGLE;
-    return message;
+    // Leave unmodified fields undefined so MessageSet uses 0x80/0x00 no-op sentinels
+    // instead of overwriting POWER or OSCILLATE with stale cached MODE/OSCILLATION_MODE values.
+    return new MessageSet(this.device_protocol_version, this.sub_type);
   }
 
-  async set_attribute(attributes: Partial<FAAttributes>) {
-    const messageToSend: {
-      SET: MessageSet | undefined;
-    } = {
-      SET: undefined,
+  set_attribute(attributes: Partial<FAAttributes>): Promise<void> {
+    const run = async () => {
+      const previousAttributes = { ...this.attributes };
+      const updatedAttributes: Partial<FAAttributes> = {};
+      let messageToSend: MessageSet | undefined;
+
+      try {
+        const normalized: Partial<FAAttributes> = { ...attributes };
+        if (normalized.FAN_SPEED !== undefined && normalized.FAN_SPEED > 0 && !this.attributes.POWER && normalized.POWER === undefined) {
+          normalized.POWER = true;
+        }
+        if (normalized.OSCILLATE === true) {
+          normalized.OSCILLATION_ANGLE ??= this.attributes.OSCILLATION_ANGLE > 0 ? this.attributes.OSCILLATION_ANGLE : 3;
+          normalized.OSCILLATION_MODE ??= this.attributes.OSCILLATION_MODE > 0 ? this.attributes.OSCILLATION_MODE : 1;
+        } else if (normalized.OSCILLATE === false) {
+          delete normalized.OSCILLATION_ANGLE;
+          delete normalized.OSCILLATION_MODE;
+        }
+
+        for (const [k, v] of Object.entries(normalized)) {
+          if (v === this.attributes[k]) {
+            this.logger.info(`[${this.name}] Attribute ${k} already set to ${v}`);
+            continue;
+          }
+          this.logger.info(`[${this.name}] Set device attribute ${k} to: ${v}`);
+          this.attributes[k] = v;
+          updatedAttributes[k] = v;
+
+          messageToSend ??= this.make_message_set();
+          messageToSend[k.toLowerCase()] = v;
+        }
+
+        if (messageToSend !== undefined) {
+          this.logger.debug(`[${this.name}] Set message SET:\n${JSON.stringify(messageToSend)}`);
+          await this.build_send(messageToSend);
+          this.update(updatedAttributes);
+        }
+      } catch (err) {
+        this.attributes = previousAttributes;
+        const msg = err instanceof Error ? err.stack : err;
+        this.logger.debug(`[${this.name}] Error in set_attribute (${this.ip}:${this.port}):\n${msg}`);
+        throw err;
+      }
     };
 
-    try {
-      for (const [k, v] of Object.entries(attributes)) {
-        if (v === this.attributes[k]) {
-          this.logger.info(`[${this.name}] Attribute ${k} already set to ${v}`);
-          continue;
-        }
-        this.logger.info(`[${this.name}] Set device attribute ${k} to: ${v}`);
-        this.attributes[k] = v;
-
-        messageToSend.SET ??= this.make_message_set();
-        messageToSend.SET[k.toLowerCase()] = v;
-      }
-
-      for (const [k, v] of Object.entries(messageToSend)) {
-        if (v !== undefined) {
-          this.logger.debug(`[${this.name}] Set message ${k}:\n${JSON.stringify(v)}`);
-          await this.build_send(v);
-          this.update(attributes);
-        }
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.stack : err;
-      this.logger.debug(`[${this.name}] Error in set_attribute (${this.ip}:${this.port}):\n${msg}`);
-    }
+    const next = this.setQueue.then(run, run);
+    this.setQueue = next.catch(() => {});
+    return next;
   }
 }
