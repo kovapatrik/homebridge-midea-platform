@@ -41,17 +41,18 @@ export default class FanAccessory extends BaseAccessory<MideaFADevice> {
 
     this.service.getCharacteristic(this.platform.Characteristic.CurrentFanState).onGet(this.getCurrentFanState.bind(this));
 
-    this.service.getCharacteristic(this.platform.Characteristic.RotationSpeed).onGet(this.getRotationSpeed.bind(this)).onSet(this.setRotationSpeed.bind(this));
+    this.service
+      .getCharacteristic(this.platform.Characteristic.RotationSpeed)
+      .setProps({ minValue: 0, maxValue: 100, minStep: 1 })
+      .onGet(this.getRotationSpeed.bind(this))
+      .onSet(this.setRotationSpeed.bind(this));
 
     // this.service
     //   .getCharacteristic(this.platform.Characteristic.RotationDirection)
     //   .onGet(this.getRotationDirection.bind(this))
     //   .onSet(this.setRotationDirection.bind(this));
 
-    // this.service
-    //   .getCharacteristic(this.platform.Characteristic.SwingMode)
-    //   .onGet(this.getSwingMode.bind(this))
-    //   .onSet(this.setSwingMode.bind(this));
+    this.service.getCharacteristic(this.platform.Characteristic.SwingMode).onGet(this.getSwingMode.bind(this)).onSet(this.setSwingMode.bind(this));
 
     this.service
       .getCharacteristic(this.platform.Characteristic.LockPhysicalControls)
@@ -61,27 +62,29 @@ export default class FanAccessory extends BaseAccessory<MideaFADevice> {
 
   async updateCharacteristics(attributes: Partial<FAAttributes>) {
     let updateState = false;
+    let updateSpeed = false;
     for (const [k, v] of Object.entries(attributes)) {
       this.platform.log.debug(`[${this.device.name}] Set attribute ${k} to: ${v}`);
-      switch (k) {
+      switch (k.toLowerCase()) {
         case 'power':
           updateState = true;
+          updateSpeed = true;
           break;
         case 'mode':
-          this.service.updateCharacteristic(this.platform.Characteristic.TargetFanState, this.getTargetFanState());
           break;
         case 'fan_speed':
-          this.service.updateCharacteristic(this.platform.Characteristic.RotationSpeed, this.getRotationSpeed());
+          updateSpeed = true;
+          updateState = true;
           break;
         case 'child_lock':
           this.service.updateCharacteristic(this.platform.Characteristic.LockPhysicalControls, this.getLockPhysicalControls());
           break;
-        // case 'oscillate':
-        // case 'oscillation_angle':
-        // case 'oscillation_mode':
-        // case 'tilting_angle':
-        //   this.service.updateCharacteristic(this.platform.Characteristic.SwingMode, this.getSwingMode());
-        //   break;
+        case 'oscillate':
+        case 'oscillation_angle':
+        case 'oscillation_mode':
+        case 'tilting_angle':
+          this.service.updateCharacteristic(this.platform.Characteristic.SwingMode, this.getSwingMode());
+          break;
         default:
           this.platform.log.debug(`[${this.device.name}] Attempt to set unsupported attribute ${k} to ${v}`);
           break;
@@ -89,6 +92,10 @@ export default class FanAccessory extends BaseAccessory<MideaFADevice> {
     }
     if (updateState) {
       this.service.updateCharacteristic(this.platform.Characteristic.Active, this.getActive());
+      this.service.updateCharacteristic(this.platform.Characteristic.CurrentFanState, this.getCurrentFanState());
+    }
+    if (updateSpeed) {
+      this.service.updateCharacteristic(this.platform.Characteristic.RotationSpeed, this.getRotationSpeed());
     }
   }
 
@@ -116,12 +123,29 @@ export default class FanAccessory extends BaseAccessory<MideaFADevice> {
       : this.platform.Characteristic.CurrentFanState.INACTIVE;
   }
 
+  private getSpeedCount(): number {
+    return this.device.speed_count > 0 ? this.device.speed_count : 3;
+  }
+
   getRotationSpeed(): CharacteristicValue {
-    return this.device.attributes.FAN_SPEED;
+    if (!this.device.attributes.POWER || this.device.attributes.FAN_SPEED <= 0) {
+      return 0;
+    }
+    const speedCount = this.getSpeedCount();
+    const clamped = Math.min(speedCount, Math.max(1, this.device.attributes.FAN_SPEED));
+    return Math.min(100, Math.round((clamped * 100) / speedCount));
   }
 
   async setRotationSpeed(value: CharacteristicValue) {
-    await this.device.set_attribute({ FAN_SPEED: value as number });
+    const pct = Number(value);
+    if (!Number.isFinite(pct) || pct <= 0) {
+      await this.device.set_attribute({ POWER: false });
+      return;
+    }
+    const speedCount = this.getSpeedCount();
+    const gear = Math.max(1, Math.min(speedCount, Math.round((pct * speedCount) / 100)));
+    const payload: Partial<FAAttributes> = this.device.attributes.POWER ? { FAN_SPEED: gear } : { POWER: true, FAN_SPEED: gear };
+    await this.device.set_attribute(payload);
   }
 
   getRotationDirection(): CharacteristicValue {
@@ -139,7 +163,6 @@ export default class FanAccessory extends BaseAccessory<MideaFADevice> {
   async setSwingMode(value: CharacteristicValue) {
     await this.device.set_attribute({
       OSCILLATE: value === this.platform.Characteristic.SwingMode.SWING_ENABLED,
-      OSCILLATION_MODE: value === this.platform.Characteristic.SwingMode.SWING_ENABLED ? 1 : 0,
     });
   }
 

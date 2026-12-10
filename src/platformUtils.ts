@@ -214,7 +214,9 @@ type E3Options = {
   smartVolumeSwitch: boolean;
 };
 
-type FAOptions = unknown;
+type FAOptions = {
+  speedCount?: number;
+};
 
 type FDOptions = unknown;
 
