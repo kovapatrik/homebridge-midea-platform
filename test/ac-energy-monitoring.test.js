@@ -3,6 +3,7 @@ import test from 'node:test';
 import * as hap from '@homebridge/hap-nodejs';
 import AirConditionerAccessory from '../src/accessory/AirConditionerAccessory.ts';
 import { DeviceType, ProtocolVersion } from '../src/core/MideaConstants.ts';
+import { MessageType } from '../src/core/MideaMessage.ts';
 import MideaACDevice from '../src/devices/ac/MideaACDevice.ts';
 import { defaultConfig, defaultDeviceConfig } from '../src/platformUtils.ts';
 
@@ -18,7 +19,9 @@ const logger = {
 
 const platform = { Service: hap.Service, Characteristic: hap.Characteristic, api: { hap }, log: logger };
 
-function createDevice() {
+function createDevice(acOptions = {}) {
+  const deviceConfig = structuredClone(defaultDeviceConfig);
+  Object.assign(deviceConfig.AC_options, acOptions);
   return new MideaACDevice(
     logger,
     {
@@ -32,7 +35,7 @@ function createDevice() {
       version: ProtocolVersion.V3,
     },
     structuredClone(defaultConfig),
-    structuredClone(defaultDeviceConfig),
+    deviceConfig,
   );
 }
 
@@ -80,4 +83,33 @@ test('disabling energy monitoring removes the cached characteristics', () => {
   const { service } = createAccessory(accessory, false);
   assert.equal(find(service, CONSUMPTION_UUID), undefined);
   assert.equal(find(service, TOTAL_CONSUMPTION_UUID), undefined);
+});
+
+// response to MessagePowerQuery: body type 0xC1, subtype 0x44, total energy in bytes 4-7, realtime power in bytes 16-18
+function createPowerResponse(totalEnergy, realtimePower) {
+  const body = Buffer.alloc(20);
+  body[0] = 0xc1;
+  body[3] = 0x44;
+  Buffer.from(totalEnergy).copy(body, 4);
+  Buffer.from(realtimePower).copy(body, 16);
+  const header = Buffer.from([0xaa, 10 + body.length, DeviceType.AIR_CONDITIONER, 0, 0, 0, 0, 0, ProtocolVersion.V3, MessageType.QUERY]);
+  return Buffer.concat([header, body, Buffer.from([0])]);
+}
+
+// a unit drawing 578.9 W that reports binary values: 0x00169d tenths of a watt, 0x00000b03 tenths of a kWh
+const BINARY_POWER = [0x00, 0x16, 0x9d];
+const BINARY_ENERGY = [0x00, 0x00, 0x0b, 0x03];
+
+test('power values are decoded as mixed by default', () => {
+  const device = createDevice();
+  device.process_message(createPowerResponse(BINARY_ENERGY, BINARY_POWER));
+  assert.equal(device.attributes.REALTIME_POWER, 235.7);
+  assert.equal(device.attributes.TOTAL_ENERGY_CONSUMPTION, 11.03);
+});
+
+test('powerAnalysisMethod selects the binary decoding', () => {
+  const device = createDevice({ powerAnalysisMethod: 2 });
+  device.process_message(createPowerResponse(BINARY_ENERGY, BINARY_POWER));
+  assert.equal(device.attributes.REALTIME_POWER, 578.9);
+  assert.equal(device.attributes.TOTAL_ENERGY_CONSUMPTION, 281.9);
 });

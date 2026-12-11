@@ -108,8 +108,7 @@ export default class MideaACDevice extends MideaDevice {
   private capabilities_queried = false;
   private bb_sn8_flag = false;
   private bb_timer = false;
-  private readonly DEFAULT_POWER_ANALYSIS_METHOD = 2;
-  private power_analysis_method?: number;
+  private readonly power_analysis_method: number;
 
   private alternate_switch_display = false;
   private supports_rate_select = false;
@@ -172,6 +171,7 @@ export default class MideaACDevice extends MideaDevice {
 
     this.defaultFahrenheit = deviceConfig.AC_options.fahrenheit;
     this.defaultScreenOff = deviceConfig.AC_options.screenOff;
+    this.power_analysis_method = deviceConfig.AC_options.powerAnalysisMethod;
   }
 
   build_query() {
